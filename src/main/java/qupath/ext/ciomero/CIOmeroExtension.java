@@ -1,0 +1,27 @@
+package qupath.ext.ciomero;
+
+import javafx.scene.control.MenuItem;
+import qupath.lib.common.Version;
+import qupath.lib.gui.QuPathGUI;
+import qupath.lib.gui.extensions.QuPathExtension;
+
+public final class CIOmeroExtension implements QuPathExtension {
+    static boolean officialAvailable() {
+        try {
+            Class.forName("qupath.ext.omero.core.Client", false, CIOmeroExtension.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError error) { return false; }
+    }
+
+    @Override public void installExtension(QuPathGUI gui) {
+        if (!officialAvailable()) return;
+        var menu = gui.getMenu("Extensions>CI OMERO", true);
+        var connect = new MenuItem("Connect to OMERO…");
+        connect.setOnAction(event -> OmeroPlateProvider.connect(gui.getStage(), client -> {}));
+        menu.getItems().add(connect);
+    }
+
+    @Override public String getName() { return "CI OMERO"; }
+    @Override public String getDescription() { return "OMERO plates and workflow result publishing for QuPath."; }
+    @Override public Version getQuPathVersion() { return Version.parse("0.7.0"); }
+}
