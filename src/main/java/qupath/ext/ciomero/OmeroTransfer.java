@@ -1,6 +1,5 @@
 package qupath.ext.ciomero;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import omero.gateway.Gateway;
 import omero.gateway.LoginCredentials;
@@ -10,20 +9,15 @@ import omero.gateway.facility.DataManagerFacility;
 import omero.gateway.model.DataObject;
 import omero.log.SimpleLogger;
 import qupath.ext.omero.core.Client;
-import qupath.ext.omero.core.apis.commonentities.shapes.ShapeCreator;
-import qupath.ext.omero.core.apis.webclient.EntityType;
 import qupath.ext.omero.core.apis.webclient.SimpleServerEntity;
-import qupath.lib.objects.PathObject;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
 
 final class OmeroTransfer implements AutoCloseable {
-    record Destination(DataObject object, SecurityContext context, String group, boolean canAnnotate, boolean canLink) {}
+    record Destination(DataObject object, SecurityContext context, boolean canAnnotate) {}
     private final Gateway gateway = new Gateway(new SimpleLogger());
     private final Client client;
     private final BrowseFacility browse;
@@ -63,8 +57,7 @@ final class OmeroTransfer implements AutoCloseable {
             default -> throw new IOException("Choose an OMERO plate or dataset for result files.");
         };
         if (object == null) throw new IOException("OMERO target " + entity.id() + " is not accessible.");
-        return new Destination(object, context, group.get("Name").getAsString(),
-                permissions.get("canAnnotate").getAsBoolean(), permissions.get("canLink").getAsBoolean());
+        return new Destination(object, context, permissions.get("canAnnotate").getAsBoolean());
     }
 
     long attach(Destination target, Path file, String mime, String workflow) throws Exception {
@@ -73,52 +66,6 @@ final class OmeroTransfer implements AutoCloseable {
                 "nl.amsterdamumc.qupath.ci-workflow", target.object()).get(90, TimeUnit.SECONDS);
         if (annotation == null || annotation.getId() <= 0) throw new IOException("OMERO did not confirm the attachment.");
         return annotation.getId();
-    }
-
-    void submitZarr(List<String> sharedPaths, SimpleServerEntity dataset) throws Exception {
-        if (dataset.entityType() != EntityType.DATASET) throw new IOException("Choose an OMERO dataset for derived OME-Zarr images.");
-        var destination = destination(dataset);
-        if (!destination.canLink()) throw new IOException("The OMERO account cannot add images to the destination dataset.");
-        var upload = new JsonObject();
-        var local = new JsonArray();
-        sharedPaths.forEach(local::add);
-        upload.add("selectedLocal", local);
-        var selection = new JsonArray();
-        selection.add("Dataset");
-        selection.add(dataset.id());
-        var targets = new JsonArray();
-        targets.add(selection);
-        upload.add("selectedOmero", targets);
-        upload.addProperty("group", destination.group());
-        var request = new JsonObject();
-        request.add("upload", upload);
-        try (var web = new OmeroWeb(client)) {
-            var response = web.postJson("omero_biomero/api/importer/import_selected/", request);
-            if (!response.has("status") || !"success".equals(response.get("status").getAsString()))
-                throw new IOException("BIOMERO did not confirm the OME-Zarr import submission.");
-        }
-    }
-
-    int sendRois(long imageId, List<? extends PathObject> objects, BooleanSupplier cancelled) throws Exception {
-        int sent = 0;
-        var batch = new ArrayList<qupath.ext.omero.core.apis.commonentities.shapes.Shape>();
-        for (var object : objects) {
-            WorkflowOmeroResults.check(cancelled);
-            if (!object.hasROI()) continue;
-            var shapes = ShapeCreator.createShapes(object, false);
-            if (shapes.isEmpty()) continue;
-            batch.addAll(shapes);
-            if (batch.size() >= 250) {
-                OmeroSession.get(client.getApisHandler().addShapes(imageId, batch));
-                sent += batch.size();
-                batch.clear();
-            }
-        }
-        if (!batch.isEmpty()) {
-            OmeroSession.get(client.getApisHandler().addShapes(imageId, batch));
-            sent += batch.size();
-        }
-        return sent;
     }
 
     @Override public void close() throws Exception { gateway.close(); }

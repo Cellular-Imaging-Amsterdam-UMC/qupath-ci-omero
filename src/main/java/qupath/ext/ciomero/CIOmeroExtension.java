@@ -16,7 +16,8 @@ public final class CIOmeroExtension implements QuPathExtension {
     @Override public void installExtension(QuPathGUI gui) {
         if (!officialAvailable()) return;
         var menu = gui.getMenu("Extensions>CI OMERO", true);
-        var connect = new MenuItem("Connect to OMERO…");
+        menu.setGraphic(OmeroUi.icon(OmeroUi.Glyph.SERVER, 18));
+        var connect = new MenuItem("Connect to OMERO…", OmeroUi.icon(OmeroUi.Glyph.CONNECT, 18));
         connect.setOnAction(event -> OmeroPlateProvider.connect(gui.getStage(), client -> {}));
         menu.getItems().add(connect);
     }

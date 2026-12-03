@@ -1,6 +1,6 @@
 plugins { java }
 group = "nl.amsterdamumc"
-version = "0.1.0"
+version = "0.1.2"
 java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
 
 // Compile against the same QuPath and official OMERO binaries used at runtime.

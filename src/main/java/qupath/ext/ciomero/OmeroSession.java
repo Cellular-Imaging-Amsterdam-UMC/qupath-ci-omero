@@ -5,7 +5,7 @@ import qupath.ext.omero.core.apis.ApisHandler;
 import qupath.ext.omero.core.apis.webclient.EntityType;
 import qupath.ext.omero.core.apis.webclient.SimpleServerEntity;
 import qupath.ext.omero.core.imageserver.OmeroImageServer;
-import qupath.ext.omero.core.pixelapis.PixelApi;
+import qupath.ext.omero.core.pixelapis.ice.IceApi;
 
 import java.io.IOException;
 import java.net.URI;
@@ -38,11 +38,16 @@ final class OmeroSession {
 
     static OmeroImageServer image(URI uri) throws IOException {
         var client = connected(uri);
-        var selected = client.getAvailablePixelAPIs().stream().filter(PixelApi::canAccessRawPixels).findFirst()
-                .orElseThrow(() -> new IOException("Raw pixels are unavailable. Enable OMERO Ice or the pixel data microservice."));
-        try { return new OmeroImageServer(uri, client, selected, List.of()); }
+        var ice = ice(client);
+        if (ice.isEmpty()) throw new IOException("OMERO Ice is unavailable. Install the OMERO.java dependencies and sign in.");
+        try { return new OmeroImageServer(uri, client, ice.get(), List.of()); }
         catch (InterruptedException error) { Thread.currentThread().interrupt(); throw new IOException("OMERO read interrupted.", error); }
         catch (Exception error) { throw new IOException("Could not read OMERO image " + entity(uri).id(), error); }
+    }
+
+    static java.util.Optional<IceApi> ice(Client client) {
+        return client == null ? java.util.Optional.empty() : client.getAvailablePixelAPIs().stream()
+                .filter(IceApi.class::isInstance).map(IceApi.class::cast).findFirst();
     }
 
     static <T> T get(java.util.concurrent.CompletableFuture<T> task) throws IOException {

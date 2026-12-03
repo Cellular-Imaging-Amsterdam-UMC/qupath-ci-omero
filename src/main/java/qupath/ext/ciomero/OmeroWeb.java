@@ -15,7 +15,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-/** Additional JSON/BIOMERO calls through the current official connection's OMERO session. */
+/** Additional JSON calls through the current official connection's OMERO session. */
 final class OmeroWeb implements AutoCloseable {
     private final HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager())
             .connectTimeout(Duration.ofSeconds(10)).build();
@@ -47,7 +47,6 @@ final class OmeroWeb implements AutoCloseable {
     }
 
     JsonObject get(String path) throws IOException { return send(path, null, null); }
-    JsonObject postJson(String path, JsonObject request) throws IOException { return post(path, "application/json", request.toString()); }
 
     JsonArray collection(String path) throws IOException {
         var all = new JsonArray();
