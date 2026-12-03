@@ -1,6 +1,7 @@
 package qupath.ext.ciomero;
 
 import javafx.scene.control.Alert;
+import javafx.scene.control.MenuItem;
 import javafx.stage.Window;
 import qupath.ext.cihcs.HcsPlateProvider;
 import qupath.ext.omero.core.Client;
@@ -36,11 +37,40 @@ public final class OmeroPlateProvider implements HcsPlateProvider {
     }
 
     static void connect(Window owner, Consumer<Client> connected) {
+        connect(owner, null, connected);
+    }
+
+    static void connect(Window owner, URI address, Consumer<Client> connected) {
         try {
-            var form = new LoginForm(owner, connected);
+            Consumer<Client> onConnected = client -> {
+                remember(client);
+                connected.accept(client);
+            };
+            var form = loginForm(owner, address, onConnected);
             OmeroUi.decorateLogin(form);
             form.show();
         } catch (IOException error) { alert(owner, error); }
+    }
+
+    static LoginForm loginForm(Window owner, URI address, Consumer<Client> connected) throws IOException {
+        return address == null ? new LoginForm(owner, connected) : new LoginForm(owner, address, null, connected);
+    }
+
+    static void remember(Client client) {
+        RecentOmeroServers.INSTANCE.remember(client.getApisHandler().getWebServerUri());
+    }
+
+    static List<MenuItem> recentItems(Window owner, Consumer<Client> connected) {
+        var items = RecentOmeroServers.INSTANCE.addresses().stream().map(address -> {
+            var item = new MenuItem(address.toASCIIString());
+            item.setOnAction(event -> connect(owner, address, connected));
+            return item;
+        }).toList();
+        if (!items.isEmpty())
+            return items;
+        var empty = new MenuItem("No recent servers");
+        empty.setDisable(true);
+        return List.of(empty);
     }
 
     @Override public Plate open(URI uri) throws IOException {

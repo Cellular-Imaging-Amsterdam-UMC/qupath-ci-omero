@@ -82,10 +82,17 @@ final class OmeroPlateBrowser {
         });
         server.setPromptText("Select an OMERO server");
         server.valueProperty().addListener((obs, previous, next) -> load(next));
+        Consumer<Client> connected = client -> Platform.runLater(() -> {
+            if (stage.isShowing())
+                updateConnections(client);
+        });
         var connect = new Button("Connect to OMERO…", OmeroUi.icon(OmeroUi.Glyph.CONNECT, 18));
-        connect.setOnAction(event -> OmeroPlateProvider.connect(stage,
-                client -> Platform.runLater(() -> { if (stage.isShowing()) updateConnections(client); })));
-        var connections = new HBox(8, server, connect);
+        connect.setOnAction(event -> OmeroPlateProvider.connect(stage, connected));
+        var recent = new MenuButton("Recent servers");
+        recent.setId("ci-omero-browser-recent-servers");
+        recent.getItems().setAll(OmeroPlateProvider.recentItems(stage, connected));
+        recent.setOnShowing(event -> recent.getItems().setAll(OmeroPlateProvider.recentItems(stage, connected)));
+        var connections = new HBox(8, server, connect, recent);
         HBox.setHgrow(server, Priority.ALWAYS);
         var heading = new Label("OMERO screens and plates", OmeroUi.icon(OmeroUi.Glyph.SERVER, 28));
         heading.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
@@ -193,6 +200,7 @@ final class OmeroPlateBrowser {
             status.setText("Connect to a server to browse its plates.");
             return;
         }
+        OmeroPlateProvider.remember(client);
         status.setText("Loading screens and plates…");
         var task = new Task<Inventory>() {
             @Override protected Inventory call() throws IOException { return inventory(client); }

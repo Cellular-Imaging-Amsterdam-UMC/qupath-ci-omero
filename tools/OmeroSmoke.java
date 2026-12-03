@@ -3,13 +3,18 @@ package qupath.ext.ciomero;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.control.Button;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -56,13 +61,37 @@ public final class OmeroSmoke {
                 "using Extensions");
         check(extensions(selected.resolve("analysis/results/analysis-test")).equals(Set.of("csv")),
                 "Unselected output types are excluded");
+        recentServers();
         browserWithoutLogin();
         System.out.println("CI_OMERO_BROWSER_FILTERS_AND_ATTACHMENT_PREPARATION_OK");
+        System.out.println("CI_OMERO_LAST_FIVE_ADDRESSES_AND_LOGIN_PREFILL_OK");
+    }
+
+    private static void recentServers() {
+        var stored = new SimpleStringProperty("");
+        var recent = new RecentOmeroServers(stored);
+        for (int i = 1; i <= 6; i++)
+            recent.remember(URI.create("https://server-" + i + ".example.invalid"));
+        recent.remember(URI.create("https://demo:password@SERVER-3.example.invalid:443/?token=example#fragment"));
+        var reopened = new RecentOmeroServers(stored);
+        check(reopened.addresses().stream().map(URI::getHost).toList().equals(List.of(
+                "server-3.example.invalid", "server-6.example.invalid", "server-5.example.invalid",
+                "server-4.example.invalid", "server-2.example.invalid")),
+                "Only the five most recent distinct addresses are retained");
+        check(!stored.get().contains("password") && !stored.get().contains("token") && !stored.get().contains("fragment"),
+                "The saved history contains no user info, query or fragment");
+        recent.remember(URI.create("https://server-3.example.invalid:8443/subpath/"));
+        check(reopened.addresses().getFirst().equals(URI.create("https://server-3.example.invalid:8443/subpath")),
+                "Server ports and reverse-proxy paths are preserved");
+        recent.remember(URI.create("file:///local"));
+        check(reopened.addresses().getFirst().getPort() == 8443, "A non-HTTP URI is ignored");
     }
 
     private static void browserWithoutLogin() throws Exception {
         var test = new FutureTask<Void>(() -> {
             Platform.setImplicitExit(false);
+            var address = URI.create("https://recent.example.invalid:8443/omero");
+            RecentOmeroServers.INSTANCE.remember(address);
             OmeroPlateBrowser.show(null, uri -> { throw new AssertionError("A disconnected plate must not open"); });
             var stage = Window.getWindows().stream().filter(Stage.class::isInstance)
                     .map(Stage.class::cast).filter(window -> window.getTitle().contains("Plate browser"))
@@ -77,6 +106,24 @@ public final class OmeroSmoke {
                 check(scopes.containsAll(Set.of("Filter by group", "Filter by owner")),
                         "The browser exposes its group and owner filters");
                 check(scene.lookup("#ci-omero-browser-search") != null, "The browser has a plate search field");
+                var recent = (MenuButton) scene.lookup("#ci-omero-browser-recent-servers");
+                check(recent.getItems().getFirst().getText().equals(address.toASCIIString()),
+                        "The browser shows the last server address");
+                var form = OmeroPlateProvider.loginForm(stage, address, client -> {
+                    throw new AssertionError("The test does not sign in");
+                });
+                try {
+                    var fields = form.getScene().getRoot().lookupAll(".text-field").stream()
+                            .filter(TextField.class::isInstance).map(TextField.class::cast).toList();
+                    check(fields.stream().anyMatch(field -> field.getText().equals(address.toASCIIString())),
+                            "The official login form receives the selected address");
+                    check(fields.stream().anyMatch(PasswordField.class::isInstance)
+                                    && fields.stream().allMatch(field -> field.getText().isEmpty()
+                                    || field.getText().equals(address.toASCIIString())),
+                            "The official login form receives no saved username or password");
+                } finally {
+                    form.close();
+                }
             } finally {
                 stage.close();
             }
