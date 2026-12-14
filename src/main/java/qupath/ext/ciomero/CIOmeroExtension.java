@@ -24,6 +24,7 @@ public final class CIOmeroExtension implements QuPathExtension {
         recent.getItems().setAll(OmeroPlateProvider.recentItems(gui.getStage(), client -> {}));
         recent.setOnShowing(event -> recent.getItems().setAll(OmeroPlateProvider.recentItems(gui.getStage(), client -> {})));
         menu.getItems().addAll(connect, recent);
+        CiGuide.install(gui, menu);
     }
 
     @Override public String getName() { return "CI OMERO"; }

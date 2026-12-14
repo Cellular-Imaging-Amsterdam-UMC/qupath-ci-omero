@@ -159,7 +159,7 @@ final class OmeroPlateBrowser {
         var actions = new HBox(8, status, cancel, open);
         actions.setAlignment(Pos.CENTER_RIGHT);
         HBox.setHgrow(status, Priority.ALWAYS);
-        var content = new BorderPane(split, new VBox(7, heading, connections, transport), null, actions, null);
+        var content = new BorderPane(split, new VBox(7, new javafx.scene.layout.HBox(10, heading, CiGuide.help()), connections, transport), null, actions, null);
         content.setPadding(new Insets(12));
         BorderPane.setMargin(split, new Insets(10, 0, 10, 0));
         var screen = ScreenSize.forOwner(window);

@@ -10,3 +10,9 @@ Use the official QuPath OMERO extension for the authenticated connection. HCS Pl
 Set `target` to the plate or dataset URL. The boolean settings `plots`, `tables` and `logs` all default to true. Use at least one of these file types. Check `omero-results.json` for the confirmed attachment IDs.
 
 Use `workflow_context` and `workflow_validate` to check availability and port types. Preserve the active workflow’s run rules. CI OMERO reuses the active login and settings must never contain a password or session token.
+
+## Reference
+
+https://cellular-imaging-amsterdam-umc.github.io/qupath-ci-catalog/extensions.html#omero
+
+- OMERO_RESULTS (RESULTS → sink) https://cellular-imaging-amsterdam-umc.github.io/qupath-ci-catalog/workflow.html#step-omero-results
