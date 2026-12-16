@@ -20,7 +20,7 @@ public final class CIOmeroExtension implements QuPathExtension {
         menu.setGraphic(OmeroUi.icon(OmeroUi.Glyph.SERVER, 18));
         var connect = new MenuItem("Connect to OMERO…", OmeroUi.icon(OmeroUi.Glyph.CONNECT, 18));
         connect.setOnAction(event -> OmeroPlateProvider.connect(gui.getStage(), client -> {}));
-        var recent = new Menu("Recent servers");
+        var recent = new Menu("Recent servers", OmeroUi.icon(OmeroUi.Glyph.SERVER,18));
         recent.getItems().setAll(OmeroPlateProvider.recentItems(gui.getStage(), client -> {}));
         recent.setOnShowing(event -> recent.getItems().setAll(OmeroPlateProvider.recentItems(gui.getStage(), client -> {})));
         menu.getItems().addAll(connect, recent);

@@ -88,7 +88,7 @@ final class OmeroPlateBrowser {
         });
         var connect = new Button("Connect to OMERO…", OmeroUi.icon(OmeroUi.Glyph.CONNECT, 18));
         connect.setOnAction(event -> OmeroPlateProvider.connect(stage, connected));
-        var recent = new MenuButton("Recent servers");
+        var recent = new MenuButton("Recent servers", OmeroUi.icon(OmeroUi.Glyph.SERVER,18));
         recent.setId("ci-omero-browser-recent-servers");
         recent.getItems().setAll(OmeroPlateProvider.recentItems(stage, connected));
         recent.setOnShowing(event -> recent.getItems().setAll(OmeroPlateProvider.recentItems(stage, connected)));

@@ -28,3 +28,5 @@ Compile and run `tools/OmeroSmoke.java` with the built JAR, CI Analysis and
 the QuPath dependencies on the classpath. Pass a writable test directory as
 the first argument. It checks the plate browser before sign-in, result type
 selection, attachment staging and the receipt for a disconnected session.
+
+Recent servers uses the CI server icon in the extension menu and the plate browser. Choose a recent server to open its normal authentication flow.

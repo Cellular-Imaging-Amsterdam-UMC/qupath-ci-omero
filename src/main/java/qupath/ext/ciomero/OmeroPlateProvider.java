@@ -62,13 +62,13 @@ public final class OmeroPlateProvider implements HcsPlateProvider {
 
     static List<MenuItem> recentItems(Window owner, Consumer<Client> connected) {
         var items = RecentOmeroServers.INSTANCE.addresses().stream().map(address -> {
-            var item = new MenuItem(address.toASCIIString());
+            var item = new MenuItem(address.toASCIIString(), OmeroUi.icon(OmeroUi.Glyph.SERVER,18));
             item.setOnAction(event -> connect(owner, address, connected));
             return item;
         }).toList();
         if (!items.isEmpty())
             return items;
-        var empty = new MenuItem("No recent servers");
+        var empty = new MenuItem("No recent servers", OmeroUi.icon(OmeroUi.Glyph.SERVER,18));
         empty.setDisable(true);
         return List.of(empty);
     }
